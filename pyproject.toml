@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cluster_orchestrator"
+version = "0.1.0"
+description = "Deploy arbitrary python job arrays across a collection of SLURM clusters."
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools]
+packages = ["cluster_orchestrator"]

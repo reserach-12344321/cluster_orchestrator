@@ -1,0 +1,14 @@
+#!/bin/bash
+# Generic python launcher for the LOCAL test cluster. It sets up this cluster's python ENVIRONMENT
+# only (which interpreter + where the cluster_orchestrator package lives) and forwards everything
+# after this file on the sbatch line verbatim to python -- typically:
+#   <worker.py> <inputs_dir> <results_dir> <static_data_json> <max_seconds>
+# It carries NO #SBATCH resource directives, so it works for ANY python code; resource requests come
+# from the Partition.sbatch_args passed at submit time. On a real cluster you would instead
+# `pip install cluster_orchestrator` into the env and drop the PYTHONPATH line.
+#SBATCH --job-name=orchestrator_worker
+
+export PYTHONPATH=/home/trevor/cluster_orchestrator:$PYTHONPATH
+
+PY=/home/trevor/scienv/bin/python
+srun "$PY" -u "$@"   # -u: unbuffered stdout/stderr so the slurm log is live + survives kills

@@ -123,7 +123,13 @@ class ScalingTest(LocalSlurmTest):
         self.assertEqual(job["assignment"]["cluster"], "alpha", f"expected job on alpha: {job}")
         old_sid = job["assignment"]["slurm_id"]
         self.track_sid(alpha, old_sid)              # orphaned remote run on the removed cluster
-        wait_until(lambda: old_sid in slurm.states(alpha), timeout=60, desc="job in the queue on alpha")
+        # RUNNING, not merely queued. alpha and beta are two names for ONE real SLURM, so the
+        # orphan still counts against `debug` when the requeue below asks for room, and a
+        # PENDING one fills allow_n_pending=1 by itself -- the tick then finds no room and
+        # leaves the job pending. Waiting for the queued state alone is a race with the
+        # scheduler: whether this passes turns on whether backfill happened to run yet.
+        wait_until(lambda: slurm.states(alpha).get(old_sid) == "RUNNING", timeout=60,
+                   desc="job RUNNING on alpha")
 
         # REMOVE alpha; only the surviving cluster beta is configured now -> restart
         beta = make_cluster(os.path.join(self.TMP, "exp_ccon_b"), name="beta")

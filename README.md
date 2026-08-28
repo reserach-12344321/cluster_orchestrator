@@ -89,11 +89,24 @@ self-exiting on a wall-time budget, so it exercises the resume path.
 
 `python -m unittest discover cluster_orchestrator/test`
 
-The integration tests run the real pipeline over ssh and rsync to localhost against a local
-single-node SLURM (nano_llama's `setup_local_slurm.sh`), with the demo workers standing in for
-real compute. `LocalSlurmTest` skips rather than fails when that SLURM or ssh is not there, so
-the suite still runs on a laptop, it just does less. The multi-cluster tests build several
-`Cluster` objects that all ssh to the same local SLURM under different names.
+The integration tests run the real pipeline over ssh and rsync to localhost against a
+single-node SLURM, with the demo workers standing in for real compute. To get that SLURM, on a
+Debian or Ubuntu box:
 
-Note that `_orch_test_util.py` hardcodes the repo path it takes the job file and the example
-workers from.
+```
+sudo bash cluster_orchestrator/test/setup_local_slurm.sh
+```
+
+It installs slurm and munge, reads the machine's own cpu, memory and gpu, and writes one node
+with a `debug` partition and a `short` one capped at ten minutes, which is what the tests that
+exercise wall-time checkpointing need. It is idempotent. The tests also need an sshd you can key
+into as yourself, since they reach the local SLURM over `ssh localhost` exactly as they would a
+real cluster.
+
+`LocalSlurmTest` skips rather than fails when SLURM or ssh is missing, so the suite still runs
+without any of this, it just does less. The multi-cluster tests build several `Cluster` objects
+that all ssh to the same local SLURM under different names.
+
+The launcher the tests submit, `local_python.job`, is a template. Nothing in it names a checkout
+or an interpreter: `_orch_test_util` fills those in at test time from the location of the repo
+and from whichever python is running the suite.

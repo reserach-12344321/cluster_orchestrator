@@ -6,9 +6,12 @@
 # It carries NO #SBATCH resource directives, so it works for ANY python code; resource requests come
 # from the Partition.sbatch_args passed at submit time. On a real cluster you would instead
 # `pip install cluster_orchestrator` into the env and drop the PYTHONPATH line.
+#
+# @REPO@ and @PYTHON@ are filled in by _orch_test_util._render_job_file at test time, so no
+# checkout path or interpreter is baked into this file.
 #SBATCH --job-name=orchestrator_worker
 
-export PYTHONPATH=/home/trevor/cluster_orchestrator:$PYTHONPATH
+export PYTHONPATH=@REPO@:$PYTHONPATH
 
-PY=/home/trevor/scienv/bin/python
+PY=@PYTHON@
 srun "$PY" -u "$@"   # -u: unbuffered stdout/stderr so the slurm log is live + survives kills

@@ -42,7 +42,7 @@ from cluster_orchestrator.orchestrator import (
     _PullPool, _do_pull, _drain_pulls, _reap_remote_job, _remote_job_dir,
 )
 
-# What nano_llama's worker declares via ClusterRun.resume_paths -- results/checkpoint/ is its resume
+# What a training worker declares via ClusterRun.resume_paths -- results/checkpoint/ is its resume
 # state. The orchestrator itself knows no such name; these tests supply it the way a deployment does.
 RESUME = ("checkpoint/",)
 

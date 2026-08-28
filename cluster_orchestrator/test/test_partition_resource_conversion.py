@@ -89,18 +89,18 @@ class SbatchPartitionTest(unittest.TestCase):
     """`name` is our identity; the physical partition's `slurm_name` is what SLURM is told."""
 
     def test_defaults_to_a_queue_of_the_same_name(self) -> None:
-        self.assertEqual(_lane("mit_normal_gpu").sbatch_partition, "mit_normal_gpu")
+        self.assertEqual(_lane("normal_gpu").sbatch_partition, "normal_gpu")
 
     def test_slurm_name_overrides_only_the_sbatch_side(self) -> None:
-        p = _lane("engaging_l40s", slurm_name="mit_normal_gpu")
-        self.assertEqual(p.sbatch_partition, "mit_normal_gpu")
-        self.assertEqual(p.name, "engaging_l40s")
+        p = _lane("lane_l40s", slurm_name="normal_gpu")
+        self.assertEqual(p.sbatch_partition, "normal_gpu")
+        self.assertEqual(p.name, "lane_l40s")
 
     def test_lanes_can_share_one_queue_object(self) -> None:
         """Sharing is by REFERENCE, which is how capacity ends up shared (see PhysicalPartition)."""
-        queue = PhysicalPartition("mit_normal_gpu")
-        h200 = LogicalPartition("engaging_h200", queue)
-        l40s = LogicalPartition("engaging_l40s", queue)
+        queue = PhysicalPartition("normal_gpu")
+        h200 = LogicalPartition("lane_h200", queue)
+        l40s = LogicalPartition("lane_l40s", queue)
         self.assertIs(h200.physical, l40s.physical)
         self.assertEqual(h200.sbatch_partition, l40s.sbatch_partition)
 
@@ -162,18 +162,18 @@ class SubmitAppliesConversionTest(_SubmitCaptureTest):
         self.assertIn("--gres=gpu:l40s:2", second)
 
     def test_slurm_name_is_what_reaches_sbatch(self) -> None:
-        cmd = self.submit(_typed_lane("engaging_resv_h200", slurm_name="mit_normal_gpu",
+        cmd = self.submit(_typed_lane("lane_resv_h200", slurm_name="normal_gpu",
                                       gpu_type="h200", n_gpus_possible=(2,)))
-        self.assertIn("-p mit_normal_gpu", cmd)
-        self.assertNotIn("-p engaging_resv_h200", cmd)
+        self.assertIn("-p normal_gpu", cmd)
+        self.assertNotIn("-p lane_resv_h200", cmd)
 
     def test_ledger_records_both_names(self) -> None:
         """The assignment carries the LOGICAL name (what placement, migration and swap matching key
         on) and the PHYSICAL one (what capacity is counted against, and what squeue reports)."""
-        self.submit(_typed_lane("engaging_resv_h200", slurm_name="mit_normal_gpu",
+        self.submit(_typed_lane("lane_resv_h200", slurm_name="normal_gpu",
                                 gpu_type="h200", n_gpus_possible=(2,)))
-        self.assertEqual(self.job["assignment"]["partition"], "engaging_resv_h200")
-        self.assertEqual(self.job["assignment"]["physical"], "mit_normal_gpu")
+        self.assertEqual(self.job["assignment"]["partition"], "lane_resv_h200")
+        self.assertEqual(self.job["assignment"]["physical"], "normal_gpu")
 
 
 class SharedQueueAccountingTest(unittest.TestCase):
@@ -183,37 +183,37 @@ class SharedQueueAccountingTest(unittest.TestCase):
         sq = slurm.Squeue()
         sq.pending.update(pending_by_partition)
         sq.inflight.update(pending_by_partition)
-        return _Capacity({"engaging": sq})
+        return _Capacity({"cluster1": sq})
 
     def test_lanes_over_one_queue_share_its_depth(self) -> None:
         """This is the whole point of the split: a job submitted through the h200 reservation fills
-        the same `mit_normal_gpu` queue depth that the l40s lane draws on. Giving each lane its own
+        the same `normal_gpu` queue depth that the l40s lane draws on. Giving each lane its own
         budget is what let one SLURM partition be filled once per entitlement declared over it."""
-        queue = PhysicalPartition("mit_normal_gpu", allow_n_pending=2, max_in_flight=4)
-        h200 = LogicalPartition("engaging_resv_h200", queue)
-        l40s = LogicalPartition("engaging_l40s", queue)
-        cap = self._capacity(mit_normal_gpu=2)
-        self.assertFalse(cap.has_room("engaging", h200.physical))
-        self.assertFalse(cap.has_room("engaging", l40s.physical),
+        queue = PhysicalPartition("normal_gpu", allow_n_pending=2, max_in_flight=4)
+        h200 = LogicalPartition("lane_resv_h200", queue)
+        l40s = LogicalPartition("lane_l40s", queue)
+        cap = self._capacity(normal_gpu=2)
+        self.assertFalse(cap.has_room("cluster1", h200.physical))
+        self.assertFalse(cap.has_room("cluster1", l40s.physical),
                          "the sibling lane must not offer capacity the queue does not have")
 
     def test_a_submission_through_one_lane_charges_the_other(self) -> None:
-        queue = PhysicalPartition("mit_normal_gpu", allow_n_pending=1, max_in_flight=2)
-        h200 = LogicalPartition("engaging_resv_h200", queue)
-        l40s = LogicalPartition("engaging_l40s", queue)
+        queue = PhysicalPartition("normal_gpu", allow_n_pending=1, max_in_flight=2)
+        h200 = LogicalPartition("lane_resv_h200", queue)
+        l40s = LogicalPartition("lane_l40s", queue)
         cap = self._capacity()
-        self.assertTrue(cap.has_room("engaging", l40s.physical))
-        cap.charge("engaging", h200.sbatch_partition)
-        self.assertFalse(cap.has_room("engaging", l40s.physical),
+        self.assertTrue(cap.has_room("cluster1", l40s.physical))
+        cap.charge("cluster1", h200.sbatch_partition)
+        self.assertFalse(cap.has_room("cluster1", l40s.physical),
                          "filling the queue through one entitlement fills it for every other")
 
     def test_distinct_queues_keep_separate_budgets(self) -> None:
         """Lanes over genuinely different SLURM partitions are still independent."""
-        cap = self._capacity(mit_normal_gpu=2, mit_preemptable=0)
-        busy = PhysicalPartition("mit_normal_gpu", allow_n_pending=2)
-        idle = PhysicalPartition("mit_preemptable", allow_n_pending=2)
-        self.assertFalse(cap.has_room("engaging", busy))
-        self.assertTrue(cap.has_room("engaging", idle))
+        cap = self._capacity(normal_gpu=2, preemptable=0)
+        busy = PhysicalPartition("normal_gpu", allow_n_pending=2)
+        idle = PhysicalPartition("preemptable", allow_n_pending=2)
+        self.assertFalse(cap.has_room("cluster1", busy))
+        self.assertTrue(cap.has_room("cluster1", idle))
 
 
 if __name__ == "__main__":

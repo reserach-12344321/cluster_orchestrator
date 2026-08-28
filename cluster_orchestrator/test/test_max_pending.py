@@ -145,7 +145,7 @@ class MaxPendingTest(unittest.TestCase):
         depth of 2 across both lanes, not 2 per lane."""
         from cluster_orchestrator.cluster import PhysicalPartition, LogicalPartition
         array = self._array("lanes")
-        queue = PhysicalPartition("mit_normal_gpu", max_in_flight=10, allow_n_pending=2)
+        queue = PhysicalPartition("normal_gpu", max_in_flight=10, allow_n_pending=2)
         cluster = make_cluster(self.TMP, partitions=[LogicalPartition("resv", queue),
                                                      LogicalPartition("general", queue)])
         self._run_tick(array, [cluster], {"local": slurm.Squeue()}, max_pending=None)

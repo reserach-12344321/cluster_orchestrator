@@ -20,11 +20,11 @@ RSYNC_TIMEOUT = 120
 # model.eqx / opt_state.eqx -- whose every byte changes between allocations, so the block-match search
 # finds no matches and the whole file is sent anyway, after both ends have scanned it end to end.
 #
-# That scan is the binding constraint, not the network. The cannon login node caps a user's ENTIRE
+# That scan is the binding constraint, not the network. One cluster's login node caps a user's ENTIRE
 # session at 1.0 CPU (/sys/fs/cgroup/user.slice/user-*.slice/cpu.max = "100000 100000"; ~70% of
 # scheduling periods throttled), shared by every rsync, sshd and squeue we run there. Plain ssh is
 # cheap (AES-NI) and streams at ~40 MB/s; the checksum pass is what saturates the core. Measured
-# against a 439 MB checkpoint pulled from cannon onto a destination differing in every byte:
+# against a 439 MB checkpoint pulled from that cluster onto a destination differing in every byte:
 #     delta (no flag)        18.7 MB/s
 #     --whole-file           32.6 MB/s
 #     no destination at all  35.0 MB/s   <- the ceiling for one ssh stream through that login node

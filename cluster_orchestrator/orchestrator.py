@@ -372,7 +372,7 @@ def _do_pull(cluster: Cluster, job_array_dir: str, name: str, remote_results: st
     WHAT COUNTS is the deployment's call, via ClusterRun.resume_paths, because the layout of results/
     belongs to the worker and not to this package. With no prefixes declared, ANY content change
     counts: always correct, but a worker that appends to a log every segment then looks changed on
-    every pull. With prefixes declared (nano_llama passes ("checkpoint/",)), only changes under them
+    every pull. With prefixes declared (a training worker passes ("checkpoint/",)), only changes under them
     count, so a pull that merely grew some logs leaves the other copies -- still identical in the
     parts that cost anything -- in place."""
     local_results = os.path.join(job_array_dir, name, "results")

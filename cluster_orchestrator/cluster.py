@@ -125,7 +125,7 @@ class LogicalPartition:
 @dataclass(eq=False)
 class Cluster:
     name: str
-    ssh_host: str            # destination for ssh + rsync (e.g. "localhost", "trevor@cluster1")
+    ssh_host: str            # destination for ssh + rsync (e.g. "localhost", "user@cluster1")
     experiment_dir: str      # scratch on the cluster's shared FS (jobs are staged here)
     job_file: str            # path ON the cluster to the generic python-launcher sbatch .job
     partitions: List[LogicalPartition]   # the lanes we may submit through; the physical partitions

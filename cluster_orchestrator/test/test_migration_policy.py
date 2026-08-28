@@ -364,8 +364,8 @@ class AssignedPhysicalTest(unittest.TestCase):
     """Reading a job's queue back out of the ledger, including ledgers written before the split."""
 
     def test_uses_the_recorded_physical_name(self) -> None:
-        a = {"partition": "engaging_h200", "physical": "mit_normal_gpu"}
-        self.assertEqual(_assigned_physical(a), "mit_normal_gpu")
+        a = {"partition": "lane_h200", "physical": "normal_gpu"}
+        self.assertEqual(_assigned_physical(a), "normal_gpu")
 
     def test_falls_back_to_the_logical_name(self) -> None:
         """A ledger from before logical/physical partitions existed has no `physical` field -- back

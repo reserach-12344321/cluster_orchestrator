@@ -1,6 +1,6 @@
 """Shared helpers + a unittest base class for the orchestrator integration tests.
 
-These run the REAL pipeline against the local single-node SLURM (nano_llama's setup_local_slurm.sh):
+These run the REAL pipeline against the local single-node SLURM (setup_local_slurm.sh, next to this file):
 real initialize_job_array + the real examples/counter_worker.py (or square_worker.py), over ssh+rsync
 to localhost. The worker is deliberately jax-free (a resumable counter / a square) so the suite is
 fast and self-contained; it still exercises the full push-inputs / round-trip-results / DONE-marker /
@@ -18,9 +18,11 @@ unavailable, gives each test a fresh TMP, and cancels every submitted job on tea
 from __future__ import annotations
 
 import os
+import sys
 import json
 import time
 import shutil
+import tempfile
 import unittest
 from typing import Any, Callable
 
@@ -30,9 +32,29 @@ from cluster_orchestrator.initialize import initialize_job_array
 from cluster_orchestrator.ledger import load_status
 from cluster_orchestrator import slurm
 
-REPO = "/home/trevor/cluster_orchestrator"
-JOB_FILE = os.path.join(REPO, "cluster_orchestrator/test/local_python.job")
+# This checkout, located from this file, so the suite runs wherever the repo happens to sit.
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WORKER = os.path.join(REPO, "examples/counter_worker.py")
+JOB_TEMPLATE = os.path.join(REPO, "cluster_orchestrator/test/local_python.job")
+
+
+def _render_job_file() -> str:
+    """Render the launcher template against this checkout and this interpreter.
+
+    The .job needs a PYTHONPATH and a python, and neither is knowable until the suite runs, so the
+    file that ships carries placeholders and the real values are filled in here. sbatch copies the
+    script at submit time, so it cannot locate itself once it is running."""
+    with open(JOB_TEMPLATE) as f:
+        text = f.read()
+    text = text.replace("@REPO@", REPO).replace("@PYTHON@", sys.executable)
+    path = os.path.join(tempfile.mkdtemp(prefix="co_jobfile_"), "local_python.job")
+    with open(path, "w") as f:
+        f.write(text)
+    os.chmod(path, 0o755)
+    return path
+
+
+JOB_FILE = _render_job_file()
 
 # Static data the worker just echoes back into results/ (proves the {name: path} plumbing).
 STATIC_DATA = {"tokens": "/tmp/some/tokens", "vocab": "/tmp/some/vocab.json"}
